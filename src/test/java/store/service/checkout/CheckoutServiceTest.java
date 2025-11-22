@@ -11,8 +11,11 @@ import store.domain.inventory.Stock;
 import store.domain.product.Product;
 import store.domain.promotion.Promotion;
 import store.domain.promotion.PromotionCatalog;
+import store.domain.storage.StoredItem;
+import store.service.storage.StorageService;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,11 +45,12 @@ class CheckoutServiceTest {
             PromotionCatalog promotionCatalog = new PromotionCatalog(
                     Map.of(cola, twoPlusOne)
             );
+            StorageService storageService = new StorageService();
 
             Cart cart = new Cart();
             cart.addItem(cola, new Quantity(3));
 
-            CheckoutService checkoutService = new CheckoutService(inventory, promotionCatalog);
+            CheckoutService checkoutService = new CheckoutService(inventory, promotionCatalog, storageService);
 
             CheckoutResult result = checkoutService.checkout(cart, IN_EVENT_DATE);
 
@@ -61,11 +65,12 @@ class CheckoutServiceTest {
                     Map.of(cola, new Stock(new Quantity(10)))
             );
             PromotionCatalog promotionCatalog = new PromotionCatalog(Map.of());
+            StorageService storageService = new StorageService();
 
             Cart cart = new Cart();
             cart.addItem(cola, new Quantity(3));
 
-            CheckoutService checkoutService = new CheckoutService(inventory, promotionCatalog);
+            CheckoutService checkoutService = new CheckoutService(inventory, promotionCatalog, storageService);
 
             CheckoutResult result = checkoutService.checkout(cart, IN_EVENT_DATE);
 
@@ -85,11 +90,12 @@ class CheckoutServiceTest {
             PromotionCatalog promotionCatalog = new PromotionCatalog(
                     Map.of(cola, twoPlusOne)
             );
+            StorageService storageService = new StorageService();
 
             Cart cart = new Cart();
             cart.addItem(cola, new Quantity(3));
 
-            CheckoutService checkoutService = new CheckoutService(inventory, promotionCatalog);
+            CheckoutService checkoutService = new CheckoutService(inventory, promotionCatalog, storageService);
 
             CheckoutResult result = checkoutService.checkout(cart, OUT_OF_EVENT_DATE);
 
@@ -120,16 +126,50 @@ class CheckoutServiceTest {
             PromotionCatalog promotionCatalog = new PromotionCatalog(
                     Map.of(cola, colaTwoPlusOne)
             );
+            StorageService storageService = new StorageService();
 
             Cart cart = new Cart();
             cart.addItem(cola, new Quantity(3));
             cart.addItem(snack, new Quantity(2));
 
-            CheckoutService checkoutService = new CheckoutService(inventory, promotionCatalog);
+            CheckoutService checkoutService = new CheckoutService(inventory, promotionCatalog, storageService);
 
             CheckoutResult result = checkoutService.checkout(cart, IN_EVENT_DATE);
 
             assertThat(result.getTotalPrice()).isEqualTo(new Money(5_000));
+        }
+    }
+
+    @Nested
+    @DisplayName("보관소 연동 결제 테스트")
+    class StorageIntegrationTest {
+
+        @Test
+        @DisplayName("재고가 부족하면 가져갈 수 있는 만큼만 수령하고 나머지는 보관소에 저장된다")
+        void checkoutWithInsufficientStockStoresItems() {
+            Product cola = new Product("콜라", new Money(1_000));
+            Inventory inventory = new Inventory(
+                    Map.of(cola, new Stock(new Quantity(1)))
+            );
+            Promotion twoPlusOne = new Promotion(
+                    "2+1행사", new Quantity(2), new Quantity(1), START_DATE, END_DATE
+            );
+            PromotionCatalog catalog = new PromotionCatalog(Map.of(cola, twoPlusOne));
+            StorageService storageService = new StorageService();
+
+            CheckoutService checkoutService = new CheckoutService(inventory, catalog, storageService);
+
+            Cart cart = new Cart();
+            cart.addItem(cola, new Quantity(3));
+
+            CheckoutResult result = checkoutService.checkout(cart, IN_EVENT_DATE);
+
+            assertThat(result.getTotalPrice()).isEqualTo(new Money(2_000));
+            assertThat(inventory.getStock(cola).getQuantity()).isEqualTo(new Quantity(0));
+
+            List<StoredItem> storedItems = storageService.getStoredItems();
+            assertThat(storedItems).hasSize(1);
+            assertThat(storedItems.get(0).getQuantity()).isEqualTo(new Quantity(2));
         }
     }
 }
