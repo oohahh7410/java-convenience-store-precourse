@@ -43,6 +43,13 @@ public class Inventory {
         return Collections.unmodifiableMap(stocks);
     }
 
+    public Product getProduct(String name) {
+        return stocks.keySet().stream()
+                .filter(p -> p.getName().equals(name))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("[ERROR] 존재하지 않는 상품"));
+    }
+
     private void validateParam(Product product, Quantity quantity) {
         if (product == null) {
             throw new IllegalArgumentException("[ERROR] 상품은 null일 수 없습니다.");
