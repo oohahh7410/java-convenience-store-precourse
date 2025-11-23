@@ -4,8 +4,10 @@ import store.domain.common.Money;
 import store.domain.inventory.Inventory;
 import store.domain.inventory.Stock;
 import store.domain.product.Product;
+import store.domain.storage.StoredItem;
 import store.service.checkout.CheckoutResult;
 
+import java.util.List;
 import java.util.Map;
 
 public class OutputView {
@@ -48,6 +50,7 @@ public class OutputView {
         System.out.println("총 결제 금액");
         System.out.printf("= %,d원%n", result.getTotalPrice().getAmount());
         System.out.println(RECEIPT_FOOTER);
+        printStoredItems(result.getStoredItems());
         System.out.println();
     }
 
@@ -57,6 +60,19 @@ public class OutputView {
         System.out.println(String.format(DONATION_MESSAGE_FORMAT, donationAmount.getAmount()));
         System.out.println(DIVIDER);
         System.out.println();
+    }
+
+    private void printStoredItems(List<StoredItem> items) {
+        if (items == null || items.isEmpty()) {
+            return;
+        }
+        System.out.println("=========== 보관된 상품 ===========");
+        for (StoredItem item : items) {
+            System.out.printf("- %s %d개%n",
+                    item.getProduct().getName(),
+                    item.getQuantity().getCount());
+        }
+        System.out.println("===================================");
     }
 
     private String formatPromotionName(String promotionName) {

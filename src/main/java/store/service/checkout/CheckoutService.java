@@ -35,7 +35,7 @@ public class CheckoutService {
     public CheckoutResult checkout(Cart cart, LocalDate checkoutDate) {
         processStockAndStorage(cart);
         Money totalPrice = calculateTotalPrice(cart, checkoutDate);
-        return new CheckoutResult(totalPrice);
+        return new CheckoutResult(totalPrice, storageService.getStoredItems());
     }
 
     private void processStockAndStorage(Cart cart) {
