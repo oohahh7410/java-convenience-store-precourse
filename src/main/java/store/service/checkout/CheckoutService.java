@@ -33,12 +33,16 @@ public class CheckoutService {
     }
 
     public CheckoutResult checkout(Cart cart, LocalDate checkoutDate) {
-        processStockAndStorage(cart);
+        return checkout(cart, checkoutDate, true);
+    }
+
+    public CheckoutResult checkout(Cart cart, LocalDate checkoutDate, boolean useStorage) {
+        processStockAndStorage(cart, useStorage);
         Money totalPrice = calculateTotalPrice(cart, checkoutDate);
         return new CheckoutResult(totalPrice, storageService.getStoredItems());
     }
 
-    private void processStockAndStorage(Cart cart) {
+    private void processStockAndStorage(Cart cart, boolean useStorage) {
         for (CartItem item : cart.getItems()) {
             Product product = item.getProduct();
             Quantity purchaseQuantity = item.getQuantity();
@@ -51,7 +55,7 @@ public class CheckoutService {
             if (deductCount > 0) {
                 inventory.deduct(product, new Quantity(deductCount));
             }
-            if (keepCount > 0) {
+            if (keepCount > 0 && useStorage) {
                 storageService.store(product, new Quantity(keepCount));
             }
         }

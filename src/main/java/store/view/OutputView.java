@@ -70,7 +70,8 @@ public class OutputView {
         for (StoredItem item : items) {
             System.out.printf("- %s %d개%n",
                     item.getProduct().getName(),
-                    item.getQuantity().getCount());
+                    item.getQuantity().getCount()
+            );
         }
         System.out.println("===================================");
     }

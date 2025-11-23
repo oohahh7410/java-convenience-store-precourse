@@ -43,7 +43,9 @@ public class CheckoutController {
 
                 Cart cart = buildCartFrom(requests);
 
-                CheckoutResult result = checkoutService.checkout(cart, LocalDate.now());
+                boolean useStorage = inputView.readYesNo("재고가 부족한 경우 남은 수량을 온라인 보관소에 보관하시겠습니까?");
+
+                CheckoutResult result = checkoutService.checkout(cart, LocalDate.now(), useStorage);
 
                 outputView.printReceipt(result);
 

@@ -3,12 +3,17 @@ package store.service.checkout;
 import store.domain.common.Money;
 import store.domain.storage.StoredItem;
 
+import java.util.Collections;
 import java.util.List;
 
 public class CheckoutResult {
 
     private final Money totalPrice;
     private final List<StoredItem> storedItems;
+
+    public CheckoutResult(Money totalPrice) {
+        this(totalPrice, Collections.emptyList());
+    }
 
     public CheckoutResult(Money totalPrice, List<StoredItem> storedItems) {
         validate(totalPrice, storedItems);
@@ -21,7 +26,7 @@ public class CheckoutResult {
             throw new IllegalArgumentException("[ERROR] 결제 금액은 필수입니다.");
         }
         if (storedItems == null) {
-            throw new IllegalArgumentException("[ERROR] 보관 목록은 필수입니다.");
+            throw new IllegalArgumentException("[ERROR] 보관 상품 목록은 필수입니다.");
         }
     }
 
