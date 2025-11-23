@@ -9,9 +9,15 @@ import store.domain.inventory.Stock;
 import store.domain.product.Product;
 import store.domain.promotion.Promotion;
 import store.domain.promotion.PromotionCatalog;
+import store.domain.promotion.PromotionGroupId;
 import store.service.storage.StorageService;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class CheckoutService {
@@ -21,87 +27,110 @@ public class CheckoutService {
     private final StorageService storageService;
 
     public CheckoutService(Inventory inventory, PromotionCatalog promotionCatalog, StorageService storageService) {
-        validate(inventory, promotionCatalog, storageService);
         this.inventory = inventory;
         this.promotionCatalog = promotionCatalog;
         this.storageService = storageService;
     }
 
-    private void validate(Inventory inventory, PromotionCatalog promotionCatalog, StorageService storageService) {
-        if (inventory == null) {
-            throw new IllegalArgumentException("[ERROR] 재고 정보는 필수입니다.");
-        }
-        if (promotionCatalog == null) {
-            throw new IllegalArgumentException("[ERROR] 프로모션 정보는 필수입니다.");
-        }
-        if (storageService == null) {
-            throw new IllegalArgumentException("[ERROR] 보관 서비스는 필수입니다.");
-        }
-    }
-
     public CheckoutResult checkout(Cart cart, LocalDate checkoutDate) {
-        validateCheckoutParams(cart, checkoutDate);
-
-        Money totalPrice = new Money(0);
-
-        for (CartItem item : cart.getItems()) {
-            Money linePrice = calculateLinePrice(item, checkoutDate);
-            totalPrice = totalPrice.plus(linePrice);
-
-            processStockAndStorage(item.getProduct(), item.getQuantity());
-        }
-
+        processStockAndStorage(cart);
+        Money totalPrice = calculateTotalPrice(cart, checkoutDate);
         return new CheckoutResult(totalPrice);
     }
 
-    private void validateCheckoutParams(Cart cart, LocalDate checkoutDate) {
-        if (cart == null) {
-            throw new IllegalArgumentException("[ERROR] 장바구니는 필수입니다.");
-        }
-        if (checkoutDate == null) {
-            throw new IllegalArgumentException("[ERROR] 결제 일자는 필수입니다.");
+    private void processStockAndStorage(Cart cart) {
+        for (CartItem item : cart.getItems()) {
+            Product product = item.getProduct();
+            Quantity purchaseQuantity = item.getQuantity();
+            Stock stock = inventory.getStock(product);
+            Quantity stockQuantity = stock.getQuantity();
+
+            int deductCount = Math.min(purchaseQuantity.getCount(), stockQuantity.getCount());
+            int keepCount = purchaseQuantity.getCount() - deductCount;
+
+            if (deductCount > 0) {
+                inventory.deduct(product, new Quantity(deductCount));
+            }
+            if (keepCount > 0) {
+                storageService.store(product, new Quantity(keepCount));
+            }
         }
     }
 
-    private Money calculateLinePrice(CartItem item, LocalDate checkoutDate) {
-        Product product = item.getProduct();
-        Quantity purchaseQuantity = item.getQuantity();
+    private Money calculateTotalPrice(Cart cart, LocalDate checkoutDate) {
+        Map<PromotionGroupId, List<CartItem>> groupedItems = groupCartItems(cart, checkoutDate);
+        List<CartItem> remainingItems = getRemainingItems(cart, groupedItems);
 
-        Quantity maxFreeQuantity = calculateMaxFreeQuantity(product, purchaseQuantity, checkoutDate);
+        Money groupTotal = calculateGroupTotal(groupedItems);
+        Money remainingTotal = calculateRemainingTotal(remainingItems);
 
-        int payingCount = purchaseQuantity.getCount() - maxFreeQuantity.getCount();
-        return product.getPrice().multiply(payingCount);
+        return groupTotal.plus(remainingTotal);
     }
 
-    private Quantity calculateMaxFreeQuantity(Product product, Quantity purchaseQuantity, LocalDate checkoutDate) {
-        Optional<Promotion> promotionOptional = promotionCatalog.findPromotion(product);
+    private Map<PromotionGroupId, List<CartItem>> groupCartItems(Cart cart, LocalDate checkoutDate) {
+        Map<PromotionGroupId, List<CartItem>> groups = new HashMap<>();
 
-        if (promotionOptional.isEmpty()) {
-            return new Quantity(0);
+        for (CartItem item : cart.getItems()) {
+            Optional<Promotion> promotion = promotionCatalog.findPromotion(item.getProduct());
+            if (promotion.isPresent() && promotion.get().isActive(checkoutDate)) {
+                PromotionGroupId groupId = promotion.get().getGroupId();
+                groups.computeIfAbsent(groupId, k -> new ArrayList<>()).add(item);
+            }
         }
-
-        Promotion promotion = promotionOptional.get();
-        if (!promotion.isActive(checkoutDate)) {
-            return new Quantity(0);
-        }
-
-        return promotion.calculateMaxFreeQuantity(purchaseQuantity);
+        return groups;
     }
 
-    private void processStockAndStorage(Product product, Quantity purchaseQuantity) {
-        Stock currentStock = inventory.getStock(product);
-        int stockCount = currentStock.getQuantity().getCount();
-        int purchaseCount = purchaseQuantity.getCount();
+    private List<CartItem> getRemainingItems(Cart cart, Map<PromotionGroupId, List<CartItem>> groupedItems) {
+        List<CartItem> allGrouped = groupedItems.values().stream()
+                .flatMap(List::stream)
+                .toList();
 
-        int giveNowCount = Math.min(stockCount, purchaseCount);
-        int keepCount = purchaseCount - giveNowCount;
+        List<CartItem> remaining = new ArrayList<>(cart.getItems());
+        remaining.removeAll(allGrouped);
+        return remaining;
+    }
 
-        if (giveNowCount > 0) {
-            inventory.deduct(product, new Quantity(giveNowCount));
+    private Money calculateGroupTotal(Map<PromotionGroupId, List<CartItem>> groupedItems) {
+        Money total = new Money(0);
+        for (List<CartItem> items : groupedItems.values()) {
+            total = total.plus(calculateSingleGroupPrice(items));
         }
+        return total;
+    }
 
-        if (keepCount > 0) {
-            storageService.store(product, new Quantity(keepCount));
+    private Money calculateSingleGroupPrice(List<CartItem> items) {
+        List<Product> products = flattenProducts(items);
+        products.sort(Comparator.comparing(p -> p.getPrice().getAmount()));
+
+        Promotion promotion = promotionCatalog.findPromotion(items.get(0).getProduct()).orElseThrow();
+
+        Quantity totalQuantity = new Quantity(products.size());
+        Quantity freeQuantity = promotion.calculateMaxFreeQuantity(totalQuantity);
+        int freeCount = freeQuantity.getCount();
+
+        Money price = new Money(0);
+        for (int i = freeCount; i < products.size(); i++) {
+            price = price.plus(products.get(i).getPrice());
         }
+        return price;
+    }
+
+    private List<Product> flattenProducts(List<CartItem> items) {
+        List<Product> products = new ArrayList<>();
+        for (CartItem item : items) {
+            for (int i = 0; i < item.getQuantity().getCount(); i++) {
+                products.add(item.getProduct());
+            }
+        }
+        return products;
+    }
+
+    private Money calculateRemainingTotal(List<CartItem> items) {
+        Money total = new Money(0);
+        for (CartItem item : items) {
+            Money itemPrice = item.getProduct().getPrice().multiply(item.getQuantity().getCount());
+            total = total.plus(itemPrice);
+        }
+        return total;
     }
 }
