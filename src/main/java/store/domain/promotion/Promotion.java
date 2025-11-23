@@ -3,6 +3,7 @@ package store.domain.promotion;
 import store.domain.common.Quantity;
 
 import java.time.LocalDate;
+import java.util.Objects;
 
 public class Promotion {
 
@@ -11,17 +12,33 @@ public class Promotion {
     private final Quantity free;
     private final LocalDate startDate;
     private final LocalDate endDate;
+    private final PromotionGroupId groupId;
 
-    public Promotion(String name, Quantity buy, Quantity free, LocalDate startDate, LocalDate endDate) {
-        validate(name, buy, free, startDate, endDate);
+    public Promotion(
+            String name,
+            Quantity buy,
+            Quantity free,
+            LocalDate startDate,
+            LocalDate endDate,
+            PromotionGroupId groupId
+    ) {
+        validate(name, buy, free, startDate, endDate, groupId);
         this.name = name;
         this.buy = buy;
         this.free = free;
         this.startDate = startDate;
         this.endDate = endDate;
+        this.groupId = groupId;
     }
 
-    private void validate(String name, Quantity buy, Quantity free, LocalDate startDate, LocalDate endDate) {
+    private void validate(
+            String name,
+            Quantity buy,
+            Quantity free,
+            LocalDate startDate,
+            LocalDate endDate,
+            PromotionGroupId groupId
+    ) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("[ERROR] 프로모션 이름은 필수입니다.");
         }
@@ -36,6 +53,9 @@ public class Promotion {
         }
         if (endDate.isBefore(startDate)) {
             throw new IllegalArgumentException("[ERROR] 종료일은 시작일보다 앞설 수 없습니다.");
+        }
+        if (groupId == null) {
+            throw new IllegalArgumentException("[ERROR] 프로모션 그룹 ID는 필수입니다.");
         }
     }
 
@@ -84,5 +104,16 @@ public class Promotion {
 
     public Quantity getFreeQuantity() {
         return free;
+    }
+
+    public PromotionGroupId getGroupId() {
+        return groupId;
+    }
+
+    public boolean isSameGroup(Promotion other) {
+        if (other == null) {
+            return false;
+        }
+        return Objects.equals(this.groupId, other.groupId);
     }
 }

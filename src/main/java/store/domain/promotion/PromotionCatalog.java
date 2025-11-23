@@ -29,6 +29,16 @@ public class PromotionCatalog {
         }
     }
 
+    public void addPromotion(Product product, Promotion promotion) {
+        if (product == null) {
+            throw new IllegalArgumentException("[ERROR] 상품은 null일 수 없습니다.");
+        }
+        if (promotion == null) {
+            throw new IllegalArgumentException("[ERROR] 프로모션은 null일 수 없습니다.");
+        }
+        promotions.put(product, promotion);
+    }
+
     public Optional<Promotion> findPromotion(Product product) {
         if (product == null) {
             throw new IllegalArgumentException("[ERROR] 상품은 null일 수 없습니다.");
