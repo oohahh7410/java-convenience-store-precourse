@@ -11,12 +11,18 @@ public class Product {
 
     private final String name;
     private final Money price;
+    private final String promotionName;
 
     public Product(String name, Money price) {
+        this(name, price, null);
+    }
+
+    public Product(String name, Money price, String promotionName) {
         validateName(name);
         validatePrice(price);
         this.name = name;
         this.price = price;
+        this.promotionName = promotionName;
     }
 
     private void validateName(String name) {
@@ -39,13 +45,17 @@ public class Product {
         return price;
     }
 
+    public String getPromotionName() {
+        return promotionName;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         Product product = (Product) o;
-        return name.equals(product.name) &&
-                price.equals(product.price);
+        return Objects.equals(name, product.name) &&
+                Objects.equals(price, product.price);
     }
 
     @Override
