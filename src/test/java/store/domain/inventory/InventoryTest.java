@@ -61,4 +61,15 @@ class InventoryTest {
                 .isInstanceOf(InsufficientStockException.class)
                 .hasMessageContaining("[ERROR]");
     }
+
+    @Test
+    @DisplayName("상품 이름으로 Product 객체를 조회한다")
+    void findProductByName() {
+        Product cola = new Product("콜라", new Money(1000));
+        Inventory inventory = new Inventory(Map.of(cola, new Stock(new Quantity(10))));
+
+        Product found = inventory.getProduct("콜라");
+
+        assertThat(found).isEqualTo(cola);
+    }
 }
