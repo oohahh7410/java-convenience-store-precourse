@@ -9,6 +9,9 @@ import store.domain.product.Product;
 import store.domain.storage.StoredItem;
 import store.service.checkout.CheckoutResult;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -29,61 +32,60 @@ public class OutputView {
         System.out.println(INVENTORY_HEADER_MESSAGE);
         System.out.println();
 
-        for (Map.Entry<Product, Stock> entry : inventory.getAllStocks().entrySet()) {
+        Map<Product, Stock> allStocks = inventory.getAllStocks();
+
+        Map<String, List<Map.Entry<Product, Stock>>> groups = new LinkedHashMap<>();
+        for (Map.Entry<Product, Stock> entry : allStocks.entrySet()) {
             Product product = entry.getKey();
-            Stock stock = entry.getValue();
+            String category = categorize(product);
 
-            String stockLabel = formatStockQuantity(stock);
-            String promotionLabel = formatPromotionName(product.getPromotionName());
-
-            System.out.printf("- %s %,d원 %s %s%n",
-                    product.getName(),
-                    product.getPrice().getAmount(),
-                    stockLabel,
-                    promotionLabel
-            );
+            groups.computeIfAbsent(category, k -> new ArrayList<>()).add(entry);
         }
-        System.out.println();
+
+        for (List<Map.Entry<Product, Stock>> entries : groups.values()) {
+            entries.sort(Comparator.comparing(e -> e.getKey().getName()));
+
+            for (Map.Entry<Product, Stock> entry : entries) {
+                Product product = entry.getKey();
+                Stock stock = entry.getValue();
+
+                String stockLabel = formatStockQuantity(stock);
+                String promotionLabel = formatPromotionName(product.getPromotionName());
+
+                System.out.printf("- %s %,d원 %s %s%n",
+                        product.getName(),
+                        product.getPrice().getAmount(),
+                        stockLabel,
+                        promotionLabel
+                );
+            }
+            System.out.println();
+        }
     }
 
     public void printReceipt(CheckoutResult result, Cart cart) {
         System.out.println();
         System.out.println(RECEIPT_HEADER);
-        System.out.printf("%-10s %4s %10s%n", "상품명", "수량", "금액");
-
-        Map<Product, Integer> freeCounts = result.getFreeItemCounts();
+        System.out.printf("%-10s %5s %10s%n", "상품명", "수량", "금액");
 
         for (CartItem item : cart.getItems()) {
             Product product = item.getProduct();
-            int purchased = item.getQuantity().getCount();
-            int free = freeCounts.getOrDefault(product, 0);
-            if (free > purchased) {
-                free = purchased;
-            }
-            int paid = purchased - free;
+            int count = item.getQuantity().getCount();
+            int unitPrice = product.getPrice().getAmount();
+            int linePrice = unitPrice * count;
 
-            if (paid > 0) {
-                int linePrice = product.getPrice().getAmount() * paid;
-                System.out.printf("%-10s %4d %,10d원%n",
-                        product.getName(),
-                        paid,
-                        linePrice
-                );
-            }
-
-            if (free > 0) {
-                System.out.printf("%-10s %4d %10s%n",
-                        product.getName(),
-                        free,
-                        "증정품"
-                );
-            }
+            System.out.printf("%-10s %5d %,10d원%n",
+                    product.getName(),
+                    count,
+                    linePrice
+            );
         }
 
         System.out.println();
         System.out.println("총 결제 금액");
         System.out.printf("= %,d원%n", result.getTotalPrice().getAmount());
         System.out.println(RECEIPT_FOOTER);
+
         printStoredItems(result.getStoredItems());
         System.out.println();
     }
@@ -108,6 +110,23 @@ public class OutputView {
             );
         }
         System.out.println("===================================");
+    }
+
+    private String categorize(Product product) {
+        String name = product.getName();
+        if (name.endsWith("라면") || name.endsWith("면")) {
+            return "라면";
+        }
+        if (name.endsWith("칩")) {
+            return "과자";
+        }
+        if (name.endsWith("삼각김밥")) {
+            return "삼각김밥";
+        }
+        if (name.endsWith("도시락")) {
+            return "도시락";
+        }
+        return "기타";
     }
 
     private String formatPromotionName(String promotionName) {
