@@ -116,6 +116,25 @@ public class InputView {
         return input.trim();
     }
 
+    public int readDemandEventNotifyDaysBefore() {
+        while (true) {
+            System.out.println("이벤트 며칠 전부터 알림을 받을까요? (예: 2)");
+
+            String input = Console.readLine();
+            validateInput(input);
+            try {
+                int days = Integer.parseInt(input.trim());
+                if (days < 0) {
+                    System.out.println("[ERROR] 0 이상의 숫자를 입력하세요.");
+                    continue;
+                }
+                return days;
+            } catch (NumberFormatException e) {
+                System.out.println("[ERROR] 숫자를 입력하세요.");
+            }
+        }
+    }
+
     private void validateInput(String input) {
         if (input == null || input.isBlank()) {
             throw new IllegalArgumentException("[ERROR] 입력값은 비어있을 수 없습니다.");
