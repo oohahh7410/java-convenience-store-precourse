@@ -7,6 +7,7 @@ import store.domain.common.Quantity;
 import store.domain.inventory.Inventory;
 import store.domain.inventory.Stock;
 import store.domain.product.Product;
+import store.repository.DisposalRepository;
 import store.repository.DonationRepository;
 
 import java.util.Map;
@@ -17,19 +18,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DisposalServiceTest {
 
     @Test
-    @DisplayName("상품 폐기 시 본사 마진의 5%가 기부로 적립된다")
-    void donateFivePercentOfHeadQuarterMarginOnDisposal() {
+    @DisplayName("상품 폐기 시 재고를 차감하고 본사 마진의 5%가 점포 및 전체 기부로 적립된다")
+    void disposeDeductsStockAndDonateFivePercentOfHeadQuarterMargin() {
         Product sandwich = new Product("샌드위치", new Money(3000));
         Inventory inventory = new Inventory(
                 Map.of(sandwich, new Stock(new Quantity(10)))
         );
         DonationRepository donationRepository = new DonationRepository();
-        DisposalService disposalService = new DisposalService(inventory, donationRepository);
+        DisposalRepository disposalRepository = new DisposalRepository();
+        DisposalService disposalService = new DisposalService(inventory, donationRepository, disposalRepository);
 
         disposalService.dispose(sandwich, new Quantity(2));
 
-        assertThat(donationRepository.getTotalDonation())
+        assertThat(inventory.getStock(sandwich).getQuantity())
+                .isEqualTo(new Quantity(8));
+
+        assertThat(donationRepository.getStoreDonation())
                 .isEqualTo(new Money(90));
+        assertThat(donationRepository.getTotalChainDonation())
+                .isEqualTo(new Money(90));
+
+        assertThat(disposalRepository.findAll())
+                .containsEntry("샌드위치", new Quantity(2));
     }
 
     @Test
@@ -40,12 +50,15 @@ class DisposalServiceTest {
                 Map.of(sandwich, new Stock(new Quantity(10)))
         );
         DonationRepository donationRepository = new DonationRepository();
-        DisposalService disposalService = new DisposalService(inventory, donationRepository);
+        DisposalRepository disposalRepository = new DisposalRepository();
+        DisposalService disposalService = new DisposalService(inventory, donationRepository, disposalRepository);
 
         disposalService.dispose(sandwich, new Quantity(1));
         disposalService.dispose(sandwich, new Quantity(2));
 
-        assertThat(donationRepository.getTotalDonation())
+        assertThat(donationRepository.getStoreDonation())
+                .isEqualTo(new Money(135));
+        assertThat(donationRepository.getTotalChainDonation())
                 .isEqualTo(new Money(135));
     }
 
@@ -57,7 +70,8 @@ class DisposalServiceTest {
                 Map.of(sandwich, new Stock(new Quantity(5)))
         );
         DonationRepository donationRepository = new DonationRepository();
-        DisposalService disposalService = new DisposalService(inventory, donationRepository);
+        DisposalRepository disposalRepository = new DisposalRepository();
+        DisposalService disposalService = new DisposalService(inventory, donationRepository, disposalRepository);
 
         disposalService.dispose(sandwich, new Quantity(2));
 
