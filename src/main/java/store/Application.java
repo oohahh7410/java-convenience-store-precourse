@@ -3,6 +3,7 @@ package store;
 import camp.nextstep.edu.missionutils.Console;
 import store.controller.CheckoutController;
 import store.controller.DisposalController;
+import store.controller.EventController;
 import store.domain.common.Money;
 import store.domain.common.Quantity;
 import store.domain.event.DemandEvent;
@@ -83,6 +84,12 @@ public class Application {
                     inventory
             );
 
+            EventController eventController = new EventController(
+                    demandEventRepository,
+                    inputView,
+                    outputView
+            );
+
             LocalDate tomorrow = LocalDate.now().plusDays(1);
             List<DemandEvent> tomorrowEvents = demandEventRepository.findByDate(tomorrow);
             outputView.printDemandAlerts(tomorrowEvents);
@@ -97,6 +104,10 @@ public class Application {
 
                 if ("폐기".equals(command)) {
                     disposalController.run();
+                    continue;
+                }
+                if ("이벤트".equals(command)) {
+                    eventController.run();
                     continue;
                 }
                 if ("종료".equals(command)) {
@@ -173,14 +184,18 @@ public class Application {
     }
 
     private static void seedSampleEvents(DemandEventRepository repository) {
-        LocalDate tomorrow = LocalDate.now().plusDays(1);
+        LocalDate eventDate = LocalDate.now().plusDays(1);
+        LocalDate notifyFromDate = eventDate; // 당일 알림 (나중에 -2일 같은 걸로 조정 가능)
+
         DemandEvent event = new DemandEvent(
                 "손흥민 경기",
-                tomorrow,
+                eventDate,
+                notifyFromDate,
                 35,
                 "손흥민 경기 있는 날 매출이 약 30% 이상 증가했던 날입니다."
         );
         repository.save(event);
     }
 }
+
 

@@ -190,4 +190,15 @@ public class OutputView {
         }
         System.out.println("========================");
     }
+
+    public void printEventRegistered(DemandEvent event) {
+        System.out.println();
+        System.out.println("===== 수요 이벤트 등록 완료 =====");
+        System.out.printf("이벤트: %s%n", event.getName());
+        System.out.printf("날짜: %s%n", event.getDate());
+        System.out.printf("예상 매출 변동: %d%%%n", event.getChangeRate());
+        System.out.printf("메모: %s%n", event.getNote());
+        System.out.println("================================");
+    }
 }
+
