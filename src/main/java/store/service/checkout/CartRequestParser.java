@@ -7,33 +7,55 @@ import java.util.Map;
 
 public class CartRequestParser {
 
-    private static final String ITEM_DELIMITER = ",";
     private static final String PART_DELIMITER = "-";
-    private static final String WRAPPER_START = "[";
-    private static final String WRAPPER_END = "]";
 
     public Map<String, Quantity> parse(String input) {
         validateNotEmpty(input);
 
+        String normalized = normalize(input);
+        if (normalized.isEmpty()) {
+            throw new IllegalArgumentException("[ERROR] 구매할 상품을 입력해 주세요.");
+        }
+
+        String[] tokens = normalized.split(" ");
         Map<String, Quantity> result = new LinkedHashMap<>();
-        String[] tokens = input.split(ITEM_DELIMITER);
 
-        for (String token : tokens) {
-            String trimmedToken = token.trim();
-            validateFormat(trimmedToken);
+        int index = 0;
+        while (index < tokens.length) {
+            String token = tokens[index];
 
-            String content = trimmedToken.substring(1, trimmedToken.length() - 1);
-            String[] parts = content.split(PART_DELIMITER);
+            String name;
+            int quantity;
 
-            if (parts.length != 2) {
-                throw new IllegalArgumentException("[ERROR] 올바르지 않은 형식입니다. 예: [상품명-수량]");
+            if (token.contains(PART_DELIMITER)) {
+                String[] parts = token.split(PART_DELIMITER);
+                if (parts.length != 2) {
+                    throw new IllegalArgumentException("[ERROR] 올바르지 않은 형식입니다. 예: 사이다-2, 감자칩-1");
+                }
+
+                name = parts[0].trim();
+                validateName(name);
+                quantity = parseQuantity(parts[1].trim());
+                index += 1;
+
+            } else {
+                if (index + 1 >= tokens.length) {
+                    throw new IllegalArgumentException("[ERROR] 수량이 누락된 상품이 있습니다: " + token);
+                }
+
+                name = token.trim();
+                validateName(name);
+                quantity = parseQuantity(tokens[index + 1].trim());
+                index += 2;
             }
 
-            String name = parts[0].trim();
-            int quantity = parseQuantity(parts[1].trim());
+            if (quantity <= 0) {
+                throw new IllegalArgumentException("[ERROR] 수량은 1 이상이어야 합니다: " + name);
+            }
 
             result.put(name, new Quantity(quantity));
         }
+
         return result;
     }
 
@@ -43,10 +65,18 @@ public class CartRequestParser {
         }
     }
 
-    private void validateFormat(String token) {
-        if (!token.startsWith(WRAPPER_START) || !token.endsWith(WRAPPER_END)) {
-            throw new IllegalArgumentException("[ERROR] 입력 형식은 대괄호 []로 감싸져야 합니다.");
+    private void validateName(String name) {
+        if (name.isBlank()) {
+            throw new IllegalArgumentException("[ERROR] 상품명은 비어 있을 수 없습니다.");
         }
+    }
+
+    private String normalize(String input) {
+        String normalized = input
+                .replace(",", " ")
+                .trim()
+                .replaceAll("\\s+", " ");
+        return normalized;
     }
 
     private int parseQuantity(String input) {
