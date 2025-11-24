@@ -42,11 +42,14 @@ public class EventController {
             LocalDate date = inputView.readDemandEventDate();
             int changeRate = inputView.readDemandEventChangeRate();
             String note = inputView.readDemandEventNote();
+            int daysBefore = inputView.readDemandEventNotifyDaysBefore();
+
+            LocalDate notifyFromDate = date.minusDays(daysBefore);
 
             DemandEvent event = new DemandEvent(
                     name,
                     date,
-                    date,
+                    notifyFromDate,
                     changeRate,
                     note
             );
@@ -56,3 +59,4 @@ public class EventController {
         }
     }
 }
+
