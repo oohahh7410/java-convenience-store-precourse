@@ -77,7 +77,20 @@ public class Application {
                     inventory
             );
 
-            checkoutController.run();
+            while (true) {
+                String command = inputView.readMainCommand();
+
+                if ("폐기".equals(command)) {
+                    disposalController.run();
+                    continue;
+                }
+                if ("종료".equals(command)) {
+                    System.out.println("W 편의점을 종료합니다. 이용해 주셔서 감사합니다.");
+                    break;
+                }
+
+                checkoutController.run();
+            }
 
         } catch (Exception e) {
             System.out.println("[ERROR] 프로그램 실행 중 문제가 발생했습니다: " + e.getMessage());
@@ -144,3 +157,4 @@ public class Application {
         }
     }
 }
+
