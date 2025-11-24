@@ -38,8 +38,8 @@ public class DemandEventRepository {
         }
         return events.stream()
                 .filter(event ->
-                        (event.getNotifyFromDate().isBefore(today) || event.getNotifyFromDate().isEqual(today))
-                                && (event.getDate().isAfter(today) || event.getDate().isEqual(today))
+                        (event.getNotifyFromDate().isBefore(today) || event.getNotifyFromDate().isEqual(today)) &&
+                                (event.getDate().isAfter(today) || event.getDate().isEqual(today))
                 )
                 .collect(Collectors.toList());
     }
