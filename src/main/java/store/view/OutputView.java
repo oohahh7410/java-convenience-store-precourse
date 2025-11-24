@@ -49,18 +49,35 @@ public class OutputView {
     public void printReceipt(CheckoutResult result, Cart cart) {
         System.out.println();
         System.out.println(RECEIPT_HEADER);
-        System.out.println("상품명\t수량\t금액");
+        System.out.printf("%-10s %4s %10s%n", "상품명", "수량", "금액");
+
+        Map<Product, Integer> freeCounts = result.getFreeItemCounts();
 
         for (CartItem item : cart.getItems()) {
             Product product = item.getProduct();
-            int count = item.getQuantity().getCount();
-            int linePrice = product.getPrice().getAmount() * count;
+            int purchased = item.getQuantity().getCount();
+            int free = freeCounts.getOrDefault(product, 0);
+            if (free > purchased) {
+                free = purchased;
+            }
+            int paid = purchased - free;
 
-            System.out.printf("%s\t%d\t%,d원%n",
-                    product.getName(),
-                    count,
-                    linePrice
-            );
+            if (paid > 0) {
+                int linePrice = product.getPrice().getAmount() * paid;
+                System.out.printf("%-10s %4d %,10d원%n",
+                        product.getName(),
+                        paid,
+                        linePrice
+                );
+            }
+
+            if (free > 0) {
+                System.out.printf("%-10s %4d %10s%n",
+                        product.getName(),
+                        free,
+                        "증정품"
+                );
+            }
         }
 
         System.out.println();
