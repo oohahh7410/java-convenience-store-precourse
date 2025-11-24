@@ -4,6 +4,7 @@ import store.domain.cart.Cart;
 import store.domain.cart.CartItem;
 import store.domain.common.Money;
 import store.domain.common.Quantity;
+import store.domain.event.DemandEvent;
 import store.domain.inventory.Inventory;
 import store.domain.inventory.Stock;
 import store.domain.product.Product;
@@ -173,5 +174,20 @@ public class OutputView {
         }
 
         System.out.println("================================");
+    }
+
+    public void printDemandAlerts(List<DemandEvent> events) {
+        if (events == null || events.isEmpty()) {
+            return;
+        }
+        System.out.println();
+        System.out.println("===== 수요 레이더 알림 =====");
+        for (DemandEvent event : events) {
+            System.out.printf("이벤트: %s%n", event.getName());
+            System.out.printf("예상 매출 변동: %d%%%n", event.getChangeRate());
+            System.out.printf("메모: %s%n", event.getNote());
+            System.out.println("------------------------");
+        }
+        System.out.println("========================");
     }
 }
