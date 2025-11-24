@@ -153,14 +153,25 @@ public class OutputView {
     }
 
     public void printDisposalList(Map<String, Quantity> disposalItems) {
-        System.out.println("===== 폐기 목록 =====");
+        System.out.println();
+        System.out.println("=========== 폐기 내역 ===========");
+        System.out.printf("%-10s %5s%n", "상품명", "수량");
+
         if (disposalItems.isEmpty()) {
-            System.out.println("등록된 폐기 내역이 없습니다.");
+            System.out.println("(등록된 폐기 내역이 없습니다)");
         } else {
+            int totalQuantity = 0;
             for (Map.Entry<String, Quantity> entry : disposalItems.entrySet()) {
-                System.out.printf("%s %d개%n", entry.getKey(), entry.getValue().getCount());
+                String name = entry.getKey();
+                int count = entry.getValue().getCount();
+                totalQuantity += count;
+
+                System.out.printf("%-10s %5d개%n", name, count);
             }
+            System.out.println("-------------------------------");
+            System.out.printf("총 폐기 수량: %d개%n", totalQuantity);
         }
-        System.out.println("====================");
+
+        System.out.println("================================");
     }
 }
