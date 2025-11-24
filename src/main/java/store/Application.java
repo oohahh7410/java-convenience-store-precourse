@@ -13,6 +13,7 @@ import store.domain.promotion.PromotionCatalog;
 import store.domain.promotion.PromotionGroupId;
 import store.infrastructure.ProductDto;
 import store.infrastructure.ProductLoader;
+import store.repository.DisposalRepository;
 import store.repository.DonationRepository;
 import store.service.checkout.CartRequestParser;
 import store.service.checkout.CheckoutService;
@@ -44,6 +45,7 @@ public class Application {
             Inventory inventory = new Inventory(stockMap);
             PromotionCatalog promotionCatalog = new PromotionCatalog(promotionMap);
             DonationRepository donationRepository = new DonationRepository();
+            DisposalRepository disposalRepository = new DisposalRepository();
 
             StorageService storageService = new StorageService();
             CheckoutService checkoutService = new CheckoutService(inventory, promotionCatalog, storageService);
@@ -61,7 +63,12 @@ public class Application {
                     promotionCatalog
             );
 
-            DisposalService disposalService = new DisposalService(inventory, donationRepository);
+            DisposalService disposalService = new DisposalService(
+                    inventory,
+                    donationRepository,
+                    disposalRepository
+            );
+
             DisposalController disposalController = new DisposalController(
                     disposalService,
                     donationRepository,
@@ -114,7 +121,6 @@ public class Application {
                     dto.getPromotionName()
             );
             Stock stock = new Stock(new Quantity(dto.getQuantity()));
-
             stockMap.put(product, stock);
 
             String promoName = dto.getPromotionName();
@@ -122,10 +128,8 @@ public class Application {
                 continue;
             }
 
-            if ("1+1_EVENT".equals(promoName)) {
-                if (drinkNames.contains(dto.getName())) {
-                    promotionMap.put(product, drinkOnePlusOne);
-                }
+            if ("1+1_EVENT".equals(promoName) && drinkNames.contains(dto.getName())) {
+                promotionMap.put(product, drinkOnePlusOne);
             }
 
             if ("2+1_EVENT".equals(promoName)) {
