@@ -1,6 +1,7 @@
 package store.controller;
 
 import store.domain.cart.Cart;
+import store.domain.cart.CartItem;
 import store.domain.common.Quantity;
 import store.domain.inventory.Inventory;
 import store.domain.product.Product;
@@ -11,6 +12,7 @@ import store.view.InputView;
 import store.view.OutputView;
 
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class CheckoutController {
@@ -43,9 +45,15 @@ public class CheckoutController {
 
                 Cart cart = buildCartFrom(requests);
 
-                boolean useStorage = inputView.readYesNo("재고가 부족한 경우 남은 수량을 온라인 보관소에 보관하시겠습니까?");
+                Map<Product, Quantity> receiveQuantities = readReceiveQuantities(cart);
 
-                CheckoutResult result = checkoutService.checkout(cart, LocalDate.now(), useStorage);
+                boolean useStorage = inputView.readYesNo(
+                        "재고가 부족한 경우 남은 수량을 온라인 보관소에 보관하시겠습니까?"
+                );
+
+                CheckoutResult result = checkoutService.checkout(
+                        cart, LocalDate.now(), useStorage, receiveQuantities
+                );
 
                 outputView.printReceipt(result);
 
@@ -54,9 +62,31 @@ public class CheckoutController {
                 continue;
             }
 
-            if (!askKeepShopping()) {
-                break;
+            if (!askKeepShopping()) break;
+        }
+    }
+
+    private Map<Product, Quantity> readReceiveQuantities(Cart cart) {
+        while (true) {
+            Map<Product, Quantity> pickupRequests = new LinkedHashMap<>();
+            int totalPickupCount = 0;
+
+            for (CartItem item : cart.getItems()) {
+                Product product = item.getProduct();
+                int purchaseCount = item.getQuantity().getCount();
+
+                int pickupCount =
+                        inputView.readPickupQuantity(product.getName(), purchaseCount);
+
+                pickupRequests.put(product, new Quantity(pickupCount));
+                totalPickupCount += pickupCount;
             }
+
+            if (totalPickupCount > 0) {
+                return pickupRequests;
+            }
+
+            System.out.println("[ERROR] 최소 1개 이상은 실제 수령해야 합니다. 다시 입력해 주세요.");
         }
     }
 
@@ -73,10 +103,8 @@ public class CheckoutController {
     private Cart buildCartFrom(Map<String, Quantity> requests) {
         Cart cart = new Cart();
         for (Map.Entry<String, Quantity> entry : requests.entrySet()) {
-            String productName = entry.getKey();
-            Quantity quantity = entry.getValue();
-            Product product = inventory.getProduct(productName);
-            cart.addItem(product, quantity);
+            Product product = inventory.getProduct(entry.getKey());
+            cart.addItem(product, entry.getValue());
         }
         return cart;
     }

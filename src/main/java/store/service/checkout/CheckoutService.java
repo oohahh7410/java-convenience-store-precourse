@@ -13,12 +13,7 @@ import store.domain.promotion.PromotionGroupId;
 import store.service.storage.StorageService;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 public class CheckoutService {
 
@@ -33,30 +28,49 @@ public class CheckoutService {
     }
 
     public CheckoutResult checkout(Cart cart, LocalDate checkoutDate) {
-        return checkout(cart, checkoutDate, true);
+        return checkout(cart, checkoutDate, true, Collections.emptyMap());
     }
 
     public CheckoutResult checkout(Cart cart, LocalDate checkoutDate, boolean useStorage) {
-        processStockAndStorage(cart, useStorage);
+        return checkout(cart, checkoutDate, useStorage, Collections.emptyMap());
+    }
+
+    public CheckoutResult checkout(
+            Cart cart,
+            LocalDate checkoutDate,
+            boolean useStorage,
+            Map<Product, Quantity> receiveQuantities
+    ) {
+        processStockAndStorage(cart, useStorage, receiveQuantities);
         Money totalPrice = calculateTotalPrice(cart, checkoutDate);
         return new CheckoutResult(totalPrice, storageService.getStoredItems());
     }
 
-    private void processStockAndStorage(Cart cart, boolean useStorage) {
+    private void processStockAndStorage(
+            Cart cart,
+            boolean useStorage,
+            Map<Product, Quantity> receiveQuantities
+    ) {
         for (CartItem item : cart.getItems()) {
             Product product = item.getProduct();
-            Quantity purchaseQuantity = item.getQuantity();
+            int purchaseCount = item.getQuantity().getCount();
+
+            int pickup = receiveQuantities.getOrDefault(
+                    product, new Quantity(purchaseCount)
+            ).getCount();
+
             Stock stock = inventory.getStock(product);
-            Quantity stockQuantity = stock.getQuantity();
+            int stockCount = stock.getQuantity().getCount();
 
-            int deductCount = Math.min(purchaseQuantity.getCount(), stockQuantity.getCount());
-            int keepCount = purchaseQuantity.getCount() - deductCount;
+            int giveNow = Math.min(stockCount, pickup);
+            int storeCount = purchaseCount - giveNow;
 
-            if (deductCount > 0) {
-                inventory.deduct(product, new Quantity(deductCount));
+            if (giveNow > 0) {
+                inventory.deduct(product, new Quantity(giveNow));
             }
-            if (keepCount > 0 && useStorage) {
-                storageService.store(product, new Quantity(keepCount));
+
+            if (storeCount > 0 && useStorage) {
+                storageService.store(product, new Quantity(storeCount));
             }
         }
     }
@@ -75,19 +89,17 @@ public class CheckoutService {
         Map<PromotionGroupId, List<CartItem>> groups = new HashMap<>();
 
         for (CartItem item : cart.getItems()) {
-            Optional<Promotion> promotion = promotionCatalog.findPromotion(item.getProduct());
-            if (promotion.isPresent() && promotion.get().isActive(checkoutDate)) {
-                PromotionGroupId groupId = promotion.get().getGroupId();
-                groups.computeIfAbsent(groupId, k -> new ArrayList<>()).add(item);
+            Optional<Promotion> promo = promotionCatalog.findPromotion(item.getProduct());
+            if (promo.isPresent() && promo.get().isActive(checkoutDate)) {
+                groups.computeIfAbsent(promo.get().getGroupId(), k -> new ArrayList<>()).add(item);
             }
         }
         return groups;
     }
 
     private List<CartItem> getRemainingItems(Cart cart, Map<PromotionGroupId, List<CartItem>> groupedItems) {
-        List<CartItem> allGrouped = groupedItems.values().stream()
-                .flatMap(List::stream)
-                .toList();
+        List<CartItem> allGrouped = groupedItems.values()
+                .stream().flatMap(List::stream).toList();
 
         List<CartItem> remaining = new ArrayList<>(cart.getItems());
         remaining.removeAll(allGrouped);
@@ -108,9 +120,7 @@ public class CheckoutService {
 
         Promotion promotion = promotionCatalog.findPromotion(items.get(0).getProduct()).orElseThrow();
 
-        Quantity totalQuantity = new Quantity(products.size());
-        Quantity freeQuantity = promotion.calculateMaxFreeQuantity(totalQuantity);
-        int freeCount = freeQuantity.getCount();
+        int freeCount = promotion.calculateMaxFreeQuantity(new Quantity(products.size())).getCount();
 
         Money price = new Money(0);
         for (int i = freeCount; i < products.size(); i++) {
@@ -120,21 +130,23 @@ public class CheckoutService {
     }
 
     private List<Product> flattenProducts(List<CartItem> items) {
-        List<Product> products = new ArrayList<>();
+        List<Product> list = new ArrayList<>();
         for (CartItem item : items) {
             for (int i = 0; i < item.getQuantity().getCount(); i++) {
-                products.add(item.getProduct());
+                list.add(item.getProduct());
             }
         }
-        return products;
+        return list;
     }
 
     private Money calculateRemainingTotal(List<CartItem> items) {
         Money total = new Money(0);
         for (CartItem item : items) {
-            Money itemPrice = item.getProduct().getPrice().multiply(item.getQuantity().getCount());
-            total = total.plus(itemPrice);
+            total = total.plus(
+                    item.getProduct().getPrice().multiply(item.getQuantity().getCount())
+            );
         }
         return total;
     }
 }
+
