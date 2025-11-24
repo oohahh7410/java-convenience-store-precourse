@@ -15,9 +15,9 @@ class CartRequestParserTest {
     private final CartRequestParser parser = new CartRequestParser();
 
     @Test
-    @DisplayName("[콜라-10] 형태의 단일 상품 입력을 파싱한다")
-    void parseSingleItem() {
-        String input = "[콜라-10]";
+    @DisplayName("이름-수량 형식의 단일 상품 입력을 파싱한다")
+    void parseSingleItemWithHyphen() {
+        String input = "콜라-10";
 
         Map<String, Quantity> result = parser.parse(input);
 
@@ -26,15 +26,63 @@ class CartRequestParserTest {
     }
 
     @Test
-    @DisplayName("[콜라-10],[사이다-3] 형태의 여러 상품 입력을 파싱한다")
-    void parseMultipleItems() {
-        String input = "[콜라-10],[사이다-3]";
+    @DisplayName("이름-수량 형식의 여러 상품을 콤마로 구분해 파싱한다")
+    void parseMultipleItemsWithCommaAndHyphen() {
+        String input = "콜라-10, 사이다-3";
 
         Map<String, Quantity> result = parser.parse(input);
 
         assertThat(result).hasSize(2);
         assertThat(result.get("콜라")).isEqualTo(new Quantity(10));
         assertThat(result.get("사이다")).isEqualTo(new Quantity(3));
+    }
+
+    @Test
+    @DisplayName("이름-수량 형식의 여러 상품을 공백으로 구분해 파싱한다")
+    void parseMultipleItemsWithSpaceAndHyphen() {
+        String input = "콜라-10 사이다-3";
+
+        Map<String, Quantity> result = parser.parse(input);
+
+        assertThat(result).hasSize(2);
+        assertThat(result.get("콜라")).isEqualTo(new Quantity(10));
+        assertThat(result.get("사이다")).isEqualTo(new Quantity(3));
+    }
+
+    @Test
+    @DisplayName("이름 수량 형식의 여러 상품을 공백으로 구분해 파싱한다")
+    void parseMultipleItemsWithNameAndQuantity() {
+        String input = "콜라 2 사이다 1";
+
+        Map<String, Quantity> result = parser.parse(input);
+
+        assertThat(result).hasSize(2);
+        assertThat(result.get("콜라")).isEqualTo(new Quantity(2));
+        assertThat(result.get("사이다")).isEqualTo(new Quantity(1));
+    }
+
+    @Test
+    @DisplayName("이름 수량 형식의 여러 상품을 콤마와 공백 혼합으로 파싱한다")
+    void parseMultipleItemsWithNameAndQuantityAndComma() {
+        String input = "사이다 2, 식혜 1";
+
+        Map<String, Quantity> result = parser.parse(input);
+
+        assertThat(result).hasSize(2);
+        assertThat(result.get("사이다")).isEqualTo(new Quantity(2));
+        assertThat(result.get("식혜")).isEqualTo(new Quantity(1));
+    }
+
+    @Test
+    @DisplayName("이름-수량과 이름 수량 형식이 혼합된 입력을 파싱한다")
+    void parseMixedPatterns() {
+        String input = "콜라-2, 사이다 1";
+
+        Map<String, Quantity> result = parser.parse(input);
+
+        assertThat(result).hasSize(2);
+        assertThat(result.get("콜라")).isEqualTo(new Quantity(2));
+        assertThat(result.get("사이다")).isEqualTo(new Quantity(1));
     }
 
     @Test
@@ -46,9 +94,9 @@ class CartRequestParserTest {
     }
 
     @Test
-    @DisplayName("대괄호 형식이 아니면 예외가 발생한다")
-    void throwExceptionWhenFormatInvalid() {
-        String input = "콜라-10";
+    @DisplayName("수량이 누락된 상품이 있으면 예외가 발생한다")
+    void throwExceptionWhenQuantityMissing() {
+        String input = "콜라 사이다-1";
 
         assertThatThrownBy(() -> parser.parse(input))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -58,7 +106,7 @@ class CartRequestParserTest {
     @Test
     @DisplayName("수량이 숫자가 아니면 예외가 발생한다")
     void throwExceptionWhenQuantityNotNumber() {
-        String input = "[콜라-abc]";
+        String input = "콜라-abc";
 
         assertThatThrownBy(() -> parser.parse(input))
                 .isInstanceOf(IllegalArgumentException.class)
