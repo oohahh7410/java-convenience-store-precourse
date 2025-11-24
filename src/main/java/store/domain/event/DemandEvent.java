@@ -82,4 +82,3 @@ public class DemandEvent {
         return Objects.hash(name, date, notifyFromDate, changeRate, note);
     }
 }
-
