@@ -143,4 +143,11 @@ public class OutputView {
         }
         return count + "개";
     }
+
+    public void printMainHeader(Money totalChainDonation, Money storeDonation) {
+        System.out.println("======= W 편의점 =======");
+        System.out.printf("· W 전체 기부액: %,d원%n", totalChainDonation.getAmount());
+        System.out.printf("· 현 매장 기부 기여액: %,d원%n", storeDonation.getAmount());
+        System.out.println("=======================");
+    }
 }
