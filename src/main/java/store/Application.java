@@ -72,6 +72,7 @@ public class Application {
             DisposalController disposalController = new DisposalController(
                     disposalService,
                     donationRepository,
+                    disposalRepository,
                     outputView,
                     inputView,
                     inventory
