@@ -45,8 +45,6 @@ public class Application {
             PromotionCatalog promotionCatalog = new PromotionCatalog(promotionMap);
             DonationRepository donationRepository = new DonationRepository();
 
-            DisposalService disposalService = new DisposalService(inventory, donationRepository);
-
             StorageService storageService = new StorageService();
             CheckoutService checkoutService = new CheckoutService(inventory, promotionCatalog, storageService);
             CartRequestParser cartRequestParser = new CartRequestParser();
@@ -59,9 +57,11 @@ public class Application {
                     outputView,
                     inventory,
                     checkoutService,
-                    cartRequestParser
+                    cartRequestParser,
+                    promotionCatalog
             );
 
+            DisposalService disposalService = new DisposalService(inventory, donationRepository);
             DisposalController disposalController = new DisposalController(
                     disposalService,
                     donationRepository,
@@ -71,7 +71,6 @@ public class Application {
             );
 
             checkoutController.run();
-            // 필요하면 여기서 disposalController.run()도 호출
 
         } catch (Exception e) {
             System.out.println("[ERROR] 프로그램 실행 중 문제가 발생했습니다: " + e.getMessage());
@@ -87,7 +86,7 @@ public class Application {
         ProductLoader loader = new ProductLoader();
         List<ProductDto> dtos = loader.parse(content);
 
-        LocalDate startDate = LocalDate.of(2025, 1, 1);
+        LocalDate startDate = LocalDate.of(2024, 1, 1);
         LocalDate endDate = LocalDate.of(2030, 12, 31);
 
         PromotionGroupId drinkGroup = new PromotionGroupId("DRINK_1+1");
@@ -105,7 +104,8 @@ public class Application {
         );
 
         Set<String> ramenNames = Set.of("매운라면", "치즈라면", "짜장라면");
-        Set<String> snackNames = Set.of("새우칩", "감자칩", "양파칩");
+        Set<String> snackNames = Set.of("새우칩", "감자칩", "양파칩", "오징어칩", "먹태칩");
+        Set<String> drinkNames = Set.of("콜라", "사이다", "오렌지주스", "이온음료", "파인애플주스", "사과주스");
 
         for (ProductDto dto : dtos) {
             Product product = new Product(
@@ -123,8 +123,9 @@ public class Application {
             }
 
             if ("1+1_EVENT".equals(promoName)) {
-                promotionMap.put(product, drinkOnePlusOne);
-                continue;
+                if (drinkNames.contains(dto.getName())) {
+                    promotionMap.put(product, drinkOnePlusOne);
+                }
             }
 
             if ("2+1_EVENT".equals(promoName)) {
