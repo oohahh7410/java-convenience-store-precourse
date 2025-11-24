@@ -3,6 +3,7 @@ package store.view;
 import store.domain.cart.Cart;
 import store.domain.cart.CartItem;
 import store.domain.common.Money;
+import store.domain.common.Quantity;
 import store.domain.inventory.Inventory;
 import store.domain.inventory.Stock;
 import store.domain.product.Product;
@@ -149,5 +150,17 @@ public class OutputView {
         System.out.printf("· W 전체 기부액: %,d원%n", totalChainDonation.getAmount());
         System.out.printf("· 현 매장 기부 기여액: %,d원%n", storeDonation.getAmount());
         System.out.println("=======================");
+    }
+
+    public void printDisposalList(Map<String, Quantity> disposalItems) {
+        System.out.println("===== 폐기 목록 =====");
+        if (disposalItems.isEmpty()) {
+            System.out.println("등록된 폐기 내역이 없습니다.");
+        } else {
+            for (Map.Entry<String, Quantity> entry : disposalItems.entrySet()) {
+                System.out.printf("%s %d개%n", entry.getKey(), entry.getValue().getCount());
+            }
+        }
+        System.out.println("====================");
     }
 }
