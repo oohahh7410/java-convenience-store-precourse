@@ -78,6 +78,11 @@ public class Application {
             );
 
             while (true) {
+                outputView.printMainHeader(
+                        donationRepository.getTotalChainDonation(),
+                        donationRepository.getStoreDonation()
+                );
+
                 String command = inputView.readMainCommand();
 
                 if ("폐기".equals(command)) {
