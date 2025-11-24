@@ -11,6 +11,21 @@ public class InputView {
     private static final String RECEIVE_QUANTITY_FORMAT =
             "%s을(를) %d개 구매하셨습니다. 지금 몇 개를 가져가시겠습니까? (0~%d)";
 
+    public String readMainCommand() {
+        System.out.println("===== W 편의점 =====");
+        System.out.println("명령을 입력해 주세요.");
+        System.out.println(" - '폐기' 입력 시 폐기 등록 모드로 전환됩니다.");
+        System.out.println(" - '종료' 입력 시 프로그램을 종료합니다.");
+        System.out.println(" - 그 외 값을 입력하면 결제 모드로 이동합니다.");
+        System.out.println("====================");
+
+        String input = Console.readLine();
+        if (input == null || input.isBlank()) {
+            return "";
+        }
+        return input.trim();
+    }
+
     public String readPurchaseItems() {
         System.out.println(PURCHASE_ITEMS_MESSAGE);
         String input = Console.readLine();
