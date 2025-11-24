@@ -5,6 +5,7 @@ import store.controller.CheckoutController;
 import store.controller.DisposalController;
 import store.domain.common.Money;
 import store.domain.common.Quantity;
+import store.domain.event.DemandEvent;
 import store.domain.inventory.Inventory;
 import store.domain.inventory.Stock;
 import store.domain.product.Product;
@@ -14,6 +15,7 @@ import store.domain.promotion.PromotionGroupId;
 import store.infrastructure.ProductDto;
 import store.infrastructure.ProductLoader;
 import store.repository.DisposalRepository;
+import store.repository.DemandEventRepository;
 import store.repository.DonationRepository;
 import store.service.checkout.CartRequestParser;
 import store.service.checkout.CheckoutService;
@@ -46,6 +48,9 @@ public class Application {
             PromotionCatalog promotionCatalog = new PromotionCatalog(promotionMap);
             DonationRepository donationRepository = new DonationRepository();
             DisposalRepository disposalRepository = new DisposalRepository();
+            DemandEventRepository demandEventRepository = new DemandEventRepository();
+
+            seedSampleEvents(demandEventRepository);
 
             StorageService storageService = new StorageService();
             CheckoutService checkoutService = new CheckoutService(inventory, promotionCatalog, storageService);
@@ -77,6 +82,10 @@ public class Application {
                     inputView,
                     inventory
             );
+
+            LocalDate tomorrow = LocalDate.now().plusDays(1);
+            List<DemandEvent> tomorrowEvents = demandEventRepository.findByDate(tomorrow);
+            outputView.printDemandAlerts(tomorrowEvents);
 
             while (true) {
                 outputView.printMainHeader(
@@ -161,6 +170,17 @@ public class Application {
                 }
             }
         }
+    }
+
+    private static void seedSampleEvents(DemandEventRepository repository) {
+        LocalDate tomorrow = LocalDate.now().plusDays(1);
+        DemandEvent event = new DemandEvent(
+                "손흥민 경기",
+                tomorrow,
+                35,
+                "손흥민 경기 있는 날 매출이 약 30% 이상 증가했던 날입니다."
+        );
+        repository.save(event);
     }
 }
 
