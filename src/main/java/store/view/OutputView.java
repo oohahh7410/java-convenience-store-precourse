@@ -1,5 +1,7 @@
 package store.view;
 
+import store.domain.cart.Cart;
+import store.domain.cart.CartItem;
 import store.domain.common.Money;
 import store.domain.inventory.Inventory;
 import store.domain.inventory.Stock;
@@ -44,9 +46,24 @@ public class OutputView {
         System.out.println();
     }
 
-    public void printReceipt(CheckoutResult result) {
+    public void printReceipt(CheckoutResult result, Cart cart) {
         System.out.println();
         System.out.println(RECEIPT_HEADER);
+        System.out.println("상품명\t수량\t금액");
+
+        for (CartItem item : cart.getItems()) {
+            Product product = item.getProduct();
+            int count = item.getQuantity().getCount();
+            int linePrice = product.getPrice().getAmount() * count;
+
+            System.out.printf("%s\t%d\t%,d원%n",
+                    product.getName(),
+                    count,
+                    linePrice
+            );
+        }
+
+        System.out.println();
         System.out.println("총 결제 금액");
         System.out.printf("= %,d원%n", result.getTotalPrice().getAmount());
         System.out.println(RECEIPT_FOOTER);

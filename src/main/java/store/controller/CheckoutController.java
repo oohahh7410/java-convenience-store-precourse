@@ -59,7 +59,7 @@ public class CheckoutController {
 
                 CheckoutResult result = checkoutService.checkout(cart, LocalDate.now(), useStorage, receiveQuantities);
 
-                outputView.printReceipt(result);
+                outputView.printReceipt(result, cart);
 
             } catch (IllegalArgumentException e) {
                 System.out.println(e.getMessage());
