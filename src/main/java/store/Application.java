@@ -90,11 +90,11 @@ public class Application {
                     outputView
             );
 
-            LocalDate tomorrow = LocalDate.now().plusDays(1);
-            List<DemandEvent> tomorrowEvents = demandEventRepository.findByDate(tomorrow);
-            outputView.printDemandAlerts(tomorrowEvents);
-
             while (true) {
+                LocalDate today = LocalDate.now();
+                List<DemandEvent> activeEvents = demandEventRepository.findActiveOn(today);
+                outputView.printDemandAlerts(activeEvents);
+
                 outputView.printMainHeader(
                         donationRepository.getTotalChainDonation(),
                         donationRepository.getStoreDonation()
@@ -184,8 +184,8 @@ public class Application {
     }
 
     private static void seedSampleEvents(DemandEventRepository repository) {
-        LocalDate eventDate = LocalDate.now().plusDays(1);
-        LocalDate notifyFromDate = eventDate; // 당일 알림 (나중에 -2일 같은 걸로 조정 가능)
+        LocalDate eventDate = LocalDate.now().plusDays(3);
+        LocalDate notifyFromDate = eventDate.minusDays(2);
 
         DemandEvent event = new DemandEvent(
                 "손흥민 경기",
